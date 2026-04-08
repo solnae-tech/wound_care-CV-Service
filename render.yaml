@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: wound-care-api
+    env: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerCommand: sh -c "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"
+    healthCheckPath: /health
+    envVars:
+      - key: RABBITMQ_URL
+        sync: false
+      - key: MODEL_PATH
+        value: /app/best.pth
+
+  - type: worker
+    name: wound-care-worker
+    env: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerCommand: python -m app.worker
+    envVars:
+      - key: RABBITMQ_URL
+        sync: false
+      - key: MODEL_PATH
+        value: /app/best.pth
+      - key: CLASSIFICATION_QUEUE
+        value: cv_job
+      - key: CHAT_QUEUE
+        value: chat_queue
+      - key: WORKER_RETRY_DELAY_SECONDS
+        value: "5"
